@@ -36,5 +36,42 @@
 # SQLite >=3.54.0) through a sqlx upgrade; and if the sqlx SQLite
 # backend or any SQLite dependency is ever enabled, remove the
 # ignore and re-assess the exposure.
+#
+# RUSTSEC-2026-0620 (curve25519-dalek 4.1.3, "Scalar Multiplication
+# Arithmetic Bug in AVX-512 Backend", severity not yet scored in
+# the advisory; fixed in >=5.1.0) is a REAL match in the resolved
+# graph — dalek is compiled and used (Monero scalar arithmetic) —
+# accepted on reachability grounds, not on absence:
+#   * Not upgradeable today: dalek 4.1.3 enters through the
+#     external `monero` crate (latest release 0.22.0 requires
+#     curve25519-dalek ^4; 0.20/0.21 likewise — crates.io index
+#     checked 2026-12-01; no released monero permits 5.x) and
+#     through first-party modules-api / helper-core, which declare
+#     "4" to match. Even moving the first-party crates to 5 would
+#     leave 4.1.3 in the lockfile via monero, still firing this
+#     advisory.
+#   * The vulnerable backend is not reachable in this project's
+#     builds: per the advisory, on 4.0.0-4.1.3 the AVX-512 backend
+#     is selected only when compiled with a nightly compiler AND
+#     run on a CPU with avx512ifma + avx512vl, and the advisory's
+#     stated workaround for this range is "compile on stable".
+#     Every build this project ships or gates on uses the pinned
+#     stable toolchain (rust-toolchain.toml, 1.99.0); nothing in
+#     the tree enables dalek's simd_backend feature, sets the
+#     curve25519_dalek_backend cfg, or builds with
+#     target-cpu=native (verified 2026-12-01: `cargo tree
+#     -e features -i curve25519-dalek` shows default features
+#     only; grep over .cargo/ and ci.yml is clean). The serial,
+#     fiat and AVX2 backends are unaffected per the advisory.
+#     (CI's fuzz-smoke job compiles fuzz targets with nightly,
+#     but only for bounded fuzz runs on CI runners; no shipped
+#     or deployed artefact is built with nightly.)
+# Accepted 2026-12-01. Removal conditions: drop this ignore when
+# the locked curve25519-dalek reaches >=5.1.0 (requires a monero
+# release permitting dalek 5.x plus matching first-party manifest
+# bumps); re-assess IMMEDIATELY if any build moves to nightly,
+# enables simd_backend, or sets target-cpu=native; and re-check
+# monero's dalek requirement by 2027-03-01 even if nothing has
+# changed.
 [advisories]
-ignore = ["RUSTSEC-2023-0071", "RUSTSEC-2026-0459"]
+ignore = ["RUSTSEC-2023-0071", "RUSTSEC-2026-0459", "RUSTSEC-2026-0620"]

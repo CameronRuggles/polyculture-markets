@@ -1,0 +1,21 @@
+# cargo-audit configuration for seller-helper (standalone crate,
+# not a member of the marketplace workspace — it builds and audits
+# on its own). Mirrors marketplace/.cargo/audit.toml; only the
+# entries that match this crate's lockfile live here.
+#
+# RUSTSEC-2026-0620 (curve25519-dalek 4.1.3, "Scalar Multiplication
+# Arithmetic Bug in AVX-512 Backend", fixed in >=5.1.0) is a real
+# match in this crate's graph (helper-core -> monero 0.22.0 ->
+# curve25519-dalek ^4), accepted on the reachability grounds set
+# out in full in marketplace/.cargo/audit.toml: no released monero
+# permits dalek 5.x, and on 4.0.0-4.1.3 the AVX-512 backend is
+# selected only under a nightly compiler on an avx512ifma/avx512vl
+# CPU — the advisory's stated workaround for this range is
+# "compile on stable", and this project builds on stable only.
+# Accepted 2026-12-01. Removal conditions: drop this ignore when
+# the locked curve25519-dalek reaches >=5.1.0; re-assess
+# immediately if any build moves to nightly, enables dalek's
+# simd_backend feature, or sets target-cpu=native; re-check
+# monero's dalek requirement by 2027-03-01.
+[advisories]
+ignore = ["RUSTSEC-2026-0620"]
