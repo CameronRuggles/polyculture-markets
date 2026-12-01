@@ -6,12 +6,22 @@
 # DETERMINISTIC-TOOLS-REPORT-2026-10-17.md.
 
 [advisories]
-# RUSTSEC-2026-0543 (chrono, "unmaintained") ignored: not a
-# vulnerability and not a direct dependency — it enters through
-# sequoia-openpgp, the mandated OpenPGP stack, and no fixed
-# release exists. Full reasoning and removal condition in
-# marketplace/deny.toml. Accepted 2026-11-17.
-ignore = ["RUSTSEC-2026-0543"]
+# RUSTSEC-2026-0543 (chrono, "unmaintained") is NO LONGER
+# ignored — since the sequoia-openpgp 2.5.0 bump (2026-12-01)
+# chrono is not in this crate's graph at all (Sequoia replaced
+# chrono with jiff), so there is nothing to ignore and the
+# advisory stays armed. Full reasoning in marketplace/deny.toml.
+# The ignore was accepted 2026-11-17, when chrono entered only
+# through sequoia-openpgp and no fixed release existed.
+# RUSTSEC-2026-0620 (curve25519-dalek 4.1.3, AVX-512 backend
+# scalar multiplication bug, fixed in >=5.1.0) IS ignored: dalek
+# is in this crate's resolved graph (helper-core -> monero 0.22.0)
+# and is accepted on the reachability grounds set out in full in
+# marketplace/.cargo/audit.toml (no released monero permits
+# dalek 5.x; the vulnerable backend is not selectable under the
+# pinned stable toolchain). Accepted 2026-12-01; re-check by
+# 2027-03-01, removal conditions as in marketplace/deny.toml.
+ignore = ["RUSTSEC-2026-0620"]
 
 [licenses]
 allow = [

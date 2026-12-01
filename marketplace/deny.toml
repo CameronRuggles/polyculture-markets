@@ -25,7 +25,18 @@
 # Leaving the advisory armed here means that if the MySQL backend is
 # ever enabled, deny fails loudly. `cargo audit`, which scans the raw
 # lockfile, carries the ignore instead — see .cargo/audit.toml.
-ignore = ["RUSTSEC-2026-0543"]
+ignore = ["RUSTSEC-2026-0620"]
+# RUSTSEC-2026-0620 (curve25519-dalek 4.1.3, AVX-512 backend scalar
+# multiplication bug, fixed in >=5.1.0) IS ignored here, unlike
+# 2023-0071 above: dalek is in the feature-resolved graph (Monero
+# scalar arithmetic via monero 0.22.0 and first-party modules-api /
+# helper-core), so deny sees it and needs the disposition. It is
+# accepted on reachability grounds — no released monero permits
+# dalek 5.x, and the AVX-512 backend cannot be selected by this
+# project's pinned stable toolchain (the advisory's own workaround
+# for 4.0.0-4.1.3 is "compile on stable"). Full reasoning, evidence
+# and removal conditions in .cargo/audit.toml. Accepted 2026-12-01;
+# re-check by 2027-03-01.
 # RUSTSEC-2026-0374 (basic-toml 0.1.10, "unmaintained") is NO LONGER
 # ignored — since Code Audit 2 item 9a (2026-10-24) basic-toml is not
 # in the graph at all, so there is nothing to ignore and the advisory
@@ -43,23 +54,21 @@ ignore = ["RUSTSEC-2026-0543"]
 # with `cargo tree -i basic-toml` (no match) on 2026-10-24. If the
 # `config` feature is ever re-enabled, basic-toml returns and this
 # advisory fires again — that is deliberate.
-# RUSTSEC-2026-0543 (chrono 0.4.45, "unmaintained") IS ignored here
-# (the entry in the ignore list above): an unmaintained notice, not
-# a vulnerability, with no fixed release — the advisory's own
-# solution field says no safe upgrade is available and recommends
-# migrating to jiff or time. chrono is NOT a direct dependency of
-# any workspace crate; it enters only transitively through
-# sequoia-openpgp 2.4.1 (app / envelope / helper-core), and this
-# project cannot remove it without Sequoia changing its own
-# dependency. Sequoia is the spec-mandated OpenPGP stack, so the
-# notice is accepted until then. cargo audit treats this advisory
-# as an allowed warning and needs no entry. Accepted 2026-11-17:
-# it failed `cargo deny check` as soon as the audit step was
-# restored — the cargo-audit failure of 2026-11-16 had masked it,
-# because CI never reached the deny step. Removal condition: drop
-# this ignore when sequoia-openpgp no longer depends on chrono,
-# or if chrono maintenance resumes and the advisory is withdrawn;
-# re-check with `cargo tree -i chrono`.
+# RUSTSEC-2026-0543 (chrono 0.4.45, "unmaintained") is NO LONGER
+# ignored — since the sequoia-openpgp 2.5.0 bump (2026-12-01)
+# chrono is not in the graph at all, so there is nothing to ignore
+# and the advisory stays armed: if chrono ever re-enters, deny
+# fails loudly. Sequoia made the advisory's own recommended
+# migration, replacing chrono with jiff. Verified with
+# `cargo tree -i chrono` (no match) on 2026-12-01. History: the
+# ignore was accepted 2026-11-17 — an unmaintained notice, not a
+# vulnerability, with no fixed release; chrono was NOT a direct
+# dependency of any workspace crate and entered only transitively
+# through sequoia-openpgp 2.4.1 (app / envelope / helper-core),
+# which this project could not change without Sequoia changing
+# its own dependency. The ignore's documented removal condition
+# was exactly this: drop it when sequoia-openpgp no longer
+# depends on chrono.
 # Yanked crates are errors by default in cargo-deny; keep that.
 
 [licenses]
